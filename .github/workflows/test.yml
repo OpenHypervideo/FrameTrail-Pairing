@@ -19,8 +19,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # This repository and FrameTrail side by side, as the tests expect them (../frametrail/src). Not FrameTrail inside this
+      # repository: this package.json's "type": "module" would make Node load FrameTrail's scripts as ES modules, which export nothing.
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          path: pairing
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -44,6 +48,5 @@ jobs:
 
       # In-process on 127.0.0.1; the tests against a deployed broker are skipped without BROKER_URL
       - name: Run tests
-        env:
-          FRAMETRAIL_SRC: frametrail/src
+        working-directory: pairing
         run: npm test
