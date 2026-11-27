@@ -1,0 +1,49 @@
+name: Test
+
+# The tests against FrameTrail's pairing client (contract v1) as FrameTrail's latest release has it, or as the ref given by hand has it. Nothing here pins a FrameTrail version, so nothing needs updating; a failure after a FrameTrail release means the contract changed.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: FrameTrail tag, branch or commit (empty for the latest release)
+        required: false
+        default: ''
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # The latest release is npm's: FrameTrail publishes to npm last
+      - name: Find the FrameTrail release
+        id: release
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          echo "ref=${REF:-v$(npm view @frametrail/frametrail dist-tags.latest)}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout FrameTrail
+        uses: actions/checkout@v4
+        with:
+          repository: OpenHypervideo/FrameTrail
+          ref: ${{ steps.release.outputs.ref }}
+          path: frametrail
+
+      # In-process on 127.0.0.1; the tests against a deployed broker are skipped without BROKER_URL
+      - name: Run tests
+        env:
+          FRAMETRAIL_SRC: frametrail/src
+        run: npm test

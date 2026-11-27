@@ -23,3 +23,6 @@ broker.env
 *.pem
 *.key
 secret*
+
+# FrameTrail, checked out by .github/workflows/test.yml
+/frametrail/

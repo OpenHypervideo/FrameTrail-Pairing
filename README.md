@@ -2,7 +2,7 @@
 
 The pairing broker for [FrameTrail](https://github.com/OpenHypervideo/FrameTrail): the small HTTP service through which a FrameTrail player and the phones that scan its QR code exchange their WebRTC offers and answers, and which tells both sides which STUN and TURN servers to use. Everything else, the hypervideo and the playback, goes directly between player and phone over an encrypted WebRTC DataChannel.
 
-It implements broker contract v1 as FrameTrail ≥ 1.4.2 describes it in [docs/PAIRING.md](https://github.com/OpenHypervideo/FrameTrail/blob/main/docs/PAIRING.md) and grew from the stub FrameTrail ships for development (`scripts/pairing-broker.mjs`). Node 20 or later, no dependencies, one process, everything in memory. On top of the stub it has:
+It implements broker contract v1 as FrameTrail ≥ 1.4.2 describes it in [docs/PAIRING.md](https://github.com/OpenHypervideo/FrameTrail/blob/main/docs/PAIRING.md) and grew from the stub FrameTrail ships for development (`scripts/pairing-broker.mjs`). A new FrameTrail release needs no change here and no new deployment: the broker passes offers and answers on without reading them, so the pairing protocol between player and phone (version 2 since FrameTrail 1.4.6) can change inside them, and contract v1 itself does not change. Node 20 or later, no dependencies, one process, everything in memory. On top of the stub it has:
 
 - a rate limit per client that works behind a reverse proxy: it reads `X-Forwarded-For` / `X-Real-IP`, but only from proxies it trusts; IPv6 clients count by their /64;
 - TURN credentials from [Cloudflare Realtime TURN](https://developers.cloudflare.com/realtime/turn/) or from a [coturn](https://github.com/coturn/coturn) server of your own, optionally only for the pages of listed origins (STUN goes to every page);
@@ -270,6 +270,8 @@ runs everything in-process with Node's test runner: the contract tests of FrameT
 | `BROKER_ORIGIN` | With `BROKER_URL`: an origin that gets TURN credentials; checks the gating and opens a relay over every TURN URL |
 | `TURN_EXPECT_DENIED=1` | The relay must refuse private, loopback and link-local peers (a coturn of your own) |
 | `TURN_CA` | A CA certificate to trust for `turns:` (a self-signed one in `deploy/coturn/test-local.sh`) |
+
+CI (`.github/workflows/test.yml`) runs them on every push and pull request to `main` against FrameTrail's latest release, and by hand against any FrameTrail tag, branch or commit.
 
 ## License
 

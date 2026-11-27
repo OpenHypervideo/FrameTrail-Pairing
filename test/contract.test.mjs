@@ -22,8 +22,10 @@ describe('pairing broker (contract v1)' + (REMOTE ? ' at ' + REMOTE : ''), () =>
         assert.deepStrictEqual(listed, { offers: [{ guest, cursor: 1, blob: offer }], cursor: 1 });
         assert.deepStrictEqual(await client.listOffers(room, hostKey, listed.cursor), { offers: [], cursor: 1 }, 'after the cursor: nothing new');
         assert.equal(await client.getAnswer(room, guest), null, 'no answer yet');
-        await client.putAnswer(room, guest, hostKey, Pairing.answerBlob('v=0 answer'));
-        assert.deepStrictEqual(await client.getAnswer(room, guest), { v: 1, sdp: 'v=0 answer' });
+        // The broker passes blobs on unread: the answer comes back as the host put it, whatever protocol version the client speaks
+        const answer = Pairing.answerBlob('v=0 answer');
+        await client.putAnswer(room, guest, hostKey, answer);
+        assert.deepStrictEqual(await client.getAnswer(room, guest), answer);
         await client.closeRoom(room, hostKey);
         await assert.rejects(client.postOffer(room, guest, offer), { code: 'noRoom' });
         await assert.rejects(client.listOffers(room, hostKey, 0), { code: 'noRoom' });
@@ -144,8 +146,9 @@ describe('pairing broker (contract v1)' + (REMOTE ? ' at ' + REMOTE : ''), () =>
     test('pollAnswer waits for the answer, or gives up', () => withTarget({}, async ({ client }) => {
         const { room, hostKey, guest } = ids();
         await client.openRoom(room, hostKey);
-        setTimeout(() => { client.putAnswer(room, guest, hostKey, Pairing.answerBlob('late')); }, 60);
-        assert.deepStrictEqual(await Pairing.pollAnswer(client, room, guest, { interval: 20, timeout: 5000 }), { v: 1, sdp: 'late' });
+        const late = Pairing.answerBlob('late');
+        setTimeout(() => { client.putAnswer(room, guest, hostKey, late); }, 60);
+        assert.deepStrictEqual(await Pairing.pollAnswer(client, room, guest, { interval: 20, timeout: 5000 }), late);
         await assert.rejects(Pairing.pollAnswer(client, room, Pairing.randomId(), { interval: 10, timeout: 50 }), { code: 'timeout' });
         const controller = new AbortController();
         setTimeout(() => controller.abort(), 30);
